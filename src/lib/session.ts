@@ -46,9 +46,18 @@ export async function save(
   return true;
 }
 export async function django(
-  path: "me" | "token" | "register" | "token/refresh",
+  path:
+    | "change-password"
+    | "users"
+    | `users/${number}`
+    | "me"
+    | "token"
+    | "register"
+    | "token/refresh",
   body?: unknown,
   access?: string,
+  method: "GET" | "POST" | "PATCH" | "DELETE" = body ? "POST" : "GET",
+  query = "",
 ) {
   try {
     const r = await fetch(
@@ -57,9 +66,10 @@ export async function django(
       ).replace(/\/?$/, "/") +
         "auth/" +
         path +
-        "/",
+        "/" +
+        query,
       {
-        method: body ? "POST" : "GET",
+        method,
         body: JSON.stringify(body),
         headers: {
           "Content-Type": "application/json",
@@ -72,8 +82,15 @@ export async function django(
     );
     const json = await r.json().catch(() => null);
     return {
-      status: r.ok && (!json?.success || !json.data) ? 502 : r.status,
+      status:
+        r.ok &&
+        (!json?.success ||
+          (!json.data && !(path === "change-password" && json.data === null)))
+          ? 502
+          : r.status,
       data: json?.data,
+      pagination: json?.meta?.pagination,
+      error: json?.error,
       details: json?.error?.details,
       retry: r.headers.get("retry-after"),
     };
@@ -108,4 +125,12 @@ export async function renew() {
   }
   if (r.status !== 200) return r.status;
   return (await save(r.data, refresh)) ? 200 : 502;
+}
+export async function trusted(req: Request) {
+  const token = req.headers.get("x-csrf-token");
+  return (
+    req.headers.get("origin") === origin &&
+    !!token &&
+    token === (await read("csrf"))
+  );
 }

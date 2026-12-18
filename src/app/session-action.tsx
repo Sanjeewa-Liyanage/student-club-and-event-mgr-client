@@ -1,10 +1,14 @@
 ﻿"use client";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-export async function post(action: string, body: object = {}) {
+export async function csrf() {
   const { token } = await (
     await fetch("/api/session/csrf", { cache: "no-store" })
   ).json();
+  return token as string;
+}
+export async function post(action: string, body: object = {}) {
+  const token = await csrf();
   return fetch("/api/session/" + action, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
@@ -35,7 +39,12 @@ export function SessionAction({
       const r = await post(action);
       if (r.ok || r.status === 401)
         return location.replace(
-          action === "logout" ? "/" : r.ok ? location.pathname : "/login",
+          action === "logout"
+            ? "/"
+            : r.ok
+              ? location.href
+              : "/login?next=" +
+                encodeURIComponent(location.pathname + location.search),
         );
       setError(r.status);
     } catch {
@@ -55,6 +64,14 @@ export function SessionAction({
     return () => window.removeEventListener("pageshow", restore);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  if (error === 403 && action === "refresh")
+    return (
+      <>
+        <p role="alert">Access denied.</p>
+        <a href="/dashboard">Return to dashboard</a>
+        <SessionAction action="logout" />
+      </>
+    );
   return (
     <div>
       {error > 0 && <p role="alert">{message(error)}</p>}

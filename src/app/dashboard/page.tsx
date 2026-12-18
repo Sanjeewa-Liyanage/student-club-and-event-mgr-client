@@ -1,26 +1,162 @@
-﻿import { redirect } from "next/navigation";
-import { current, read } from "@/lib/session";
-import { Brand } from "../brand";
-import { SessionAction } from "../session-action";
-export default async function Dashboard() {
-  const r = await current();
-  if (r.status === 401 && !(await read("refresh")) && !(await read("access")))
-    redirect("/login");
+﻿import Image from "next/image";
+import Link from "next/link";
+import {
+  UserPlus,
+  KeyRound,
+  Contact,
+  GraduationCap,
+  ArrowUpRight,
+  ShieldCheck,
+  CalendarDays,
+} from "lucide-react";
+import { guard } from "../guard";
+import { can, type Viewer } from "@/lib/access";
+import { profileLabels } from "@/lib/users";
+import Directory from "./directory";
+import DashboardShell from "./shell";
+
+function Account({ user }: { user: Viewer }) {
   return (
-    <main className="panel">
-      <Brand />
-      {r.status === 200 ? (
-        <>
-          <h2>Welcome, {r.data.full_name || r.data.username}</h2>
-          <p>{r.data.email}</p>
-          <p>Club and event listings are coming soon.</p>
-          <SessionAction action="logout" />
-        </>
-      ) : r.status === 401 ? (
-        <SessionAction action="refresh" />
+    <section className="tile" id="account">
+      <h2>
+        <Contact />
+        My account
+      </h2>
+      <dl>
+        {Object.entries({
+          Username: "@" + user.username,
+          Email: user.email,
+          Role: user.role,
+          Joined: new Date(user.date_joined).toLocaleDateString("en-GB", {
+            dateStyle: "long",
+            timeZone: "Asia/Colombo",
+          }),
+        }).map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <a className="security" href="/account/change-password">
+        <KeyRound size={18} />
+        Change password
+        <ArrowUpRight size={17} />
+      </a>
+    </section>
+  );
+}
+function Profile({ profile }: { profile: Viewer["profile"] }) {
+  return (
+    <section className="tile" id="profile">
+      <h2>
+        <GraduationCap />
+        Student profile
+      </h2>
+      {profile ? (
+        <dl className="profileGrid">
+          {Object.entries(profileLabels).map(([key, label]) => (
+            <div key={key}>
+              <dt>{label}</dt>
+              <dd>{profile[key as keyof typeof profile]}</dd>
+            </div>
+          ))}
+        </dl>
       ) : (
-        <SessionAction action="retry" status={r.status} />
+        <p>No student profile is linked to this account.</p>
       )}
-    </main>
+    </section>
+  );
+}
+export default async function Dashboard() {
+  const access = await guard("account", "/dashboard");
+  const u = access.user;
+  if (!u) return access.screen;
+  const admin = can(u, "users");
+  const name = u.full_name?.trim() || u.username;
+  return (
+    <DashboardShell active="overview" user={u}>
+      {access.watch}
+      {admin ? (
+        <>
+          <div className="dashTitle">
+            <div>
+              <h1>Welcome, {name}</h1>
+              <p>Manage campus accounts and access.</p>
+            </div>
+            <Link
+              className="pill coral"
+              prefetch={false}
+              href="/admin/users/new"
+            >
+              <UserPlus size={18} />
+              New account
+            </Link>
+          </div>
+          <Directory />
+          <div className="dashGrid">
+            <Account user={u} />
+            {u.profile ? (
+              <Profile profile={u.profile} />
+            ) : (
+              <section className="tile">
+                <h2>
+                  <ShieldCheck />
+                  Access settings
+                </h2>
+                <p>
+                  Open a user’s account to review their role, update Django
+                  staff access or deactivate sign-in.
+                </p>
+                <Link prefetch={false} className="security" href="/admin/users">
+                  Open directory <ArrowUpRight size={18} />
+                </Link>
+              </section>
+            )}
+          </div>
+        </>
+      ) : (
+        <>
+          <section className="welcome">
+            <div>
+              <h1>Welcome, {name}</h1>
+              <p>
+                {u.profile
+                  ? u.profile.degree_programme +
+                    " · Year " +
+                    u.profile.academic_year
+                  : "Your campus account"}
+              </p>
+              <a className="pill" href={u.profile ? "#profile" : "#account"}>
+                {u.profile ? "View profile" : "View account"}
+                <ArrowUpRight size={18} />
+              </a>
+            </div>
+            <Image
+              src="/campus.png"
+              width={1400}
+              height={1122}
+              alt=""
+              sizes="(max-width:650px) 70vw, 340px"
+            />
+          </section>
+          <div className="dashGrid personal">
+            <div className="stack">
+              {(u.profile || u.role === "STUDENT") && (
+                <Profile profile={u.profile} />
+              )}
+              <section className="tile" id="campus">
+                <h2>
+                  <CalendarDays />
+                  Campus life
+                </h2>
+                <p>Club and event listings aren’t available yet.</p>
+              </section>
+            </div>
+            <Account user={u} />
+          </div>
+        </>
+      )}
+    </DashboardShell>
   );
 }

@@ -1,0 +1,251 @@
+﻿.admin {
+  min-width: 0;
+}
+.admin > a,
+.admin .actions a,
+.admin td a,
+.admin .line a {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 600;
+  margin-right: 12px;
+}
+.admin > a {
+  margin-bottom: 18px;
+}
+.admin .box,
+.admin .createGrid {
+  margin-top: 22px;
+}
+.admin .createGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(270px, 1fr);
+  align-items: start;
+  gap: 22px;
+}
+.createGrid > section,
+.createGrid > .actions {
+  grid-column: 1;
+}
+.createGrid .permissions {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  gap: 18px;
+}
+.createGrid .permissions select {
+  width: 100%;
+  margin-top: 6px;
+}
+.createGrid input[type="checkbox"] {
+  accent-color: #103e3b;
+  height: 18px;
+  min-width: 18px;
+  margin: 0;
+}
+.createGrid .grid {
+  margin-top: 18px;
+}
+.admin .actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.admin .actions p {
+  width: 100%;
+}
+.admin .filters {
+  padding: 22px;
+  display: flex;
+  align-items: end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.filters label {
+  display: grid;
+  gap: 6px;
+}
+.admin .filters input,
+.admin .filters select {
+  height: 44px;
+  background: white;
+  margin: 0;
+}
+.admin .filters button {
+  height: 44px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.admin .line {
+  margin-top: 18px;
+  gap: 12px;
+}
+.admin .box button.pill {
+  margin: 12px 10px 0 0;
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+}
+.admin .box form,
+.admin .columns > * {
+  min-width: 0;
+}
+.admin .dashTitle .pill {
+  color: #102f2e;
+}
+.admin h1 small {
+  font: 600 18px Arial;
+  background: #fbded1;
+  color: #773424;
+  padding: 5px 12px;
+  border-radius: 30px;
+  vertical-align: middle;
+}
+.admin .directory {
+  padding: 0;
+  overflow: hidden;
+}
+.directory p {
+  padding: 18px;
+}
+.admin table {
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+  table-layout: fixed;
+}
+.admin th,
+.admin td {
+  padding: 14px;
+  border-bottom: 1px solid #dde3dc;
+}
+.admin th {
+  background: #edf3ec;
+}
+.admin th:nth-child(2) {
+  width: 26%;
+}
+.admin th:last-child {
+  width: 10%;
+}
+.admin tr:hover {
+  background: #fff6e9;
+}
+.admin .active,
+.admin .inactive {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: #daf1df;
+  color: #125535;
+  font-size: 14px;
+  font-weight: bold;
+}
+.admin .inactive {
+  background: #ffe1d6;
+  color: #8c311a;
+}
+.admin .line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.admin select {
+  border: 1px solid #718a84;
+  border-radius: 9px;
+  padding: 8px;
+}
+.admin .columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 22px;
+}
+.admin form.box > div,
+.admin dl {
+  margin: 14px 0;
+}
+.admin dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.admin dt {
+  font-weight: bold;
+}
+
+.admin button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.admin .danger {
+  background: #a23925;
+}
+.admin dialog.box {
+  margin: auto;
+  max-width: min(92vw, 460px);
+  color: inherit;
+}
+.admin dialog::backdrop {
+  background: #0b302ea8;
+}
+.admin [role="status"] {
+  color: #166343;
+  font-weight: bold;
+}
+@media (max-width: 900px) {
+  .admin .columns {
+    display: block;
+  }
+  .admin .createGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .createGrid .permissions {
+    grid-column: 1;
+  }
+  .admin .filters label {
+    flex: 1;
+  }
+  .admin .filters label:first-child {
+    flex-basis: 100%;
+  }
+  .admin .filters select {
+    width: 100%;
+  }
+  .admin table,
+  .admin tbody,
+  .admin tr,
+  .admin td {
+    display: block;
+    width: 100%;
+  }
+  .admin thead {
+    position: absolute;
+    clip-path: inset(100%);
+    width: 1px;
+    overflow: hidden;
+  }
+  .admin tr {
+    padding: 16px;
+    border-bottom: 1px solid #ceddd3;
+  }
+  .admin td {
+    padding: 5px;
+    border: 0;
+  }
+  .admin td[data-label] {
+    display: grid;
+    grid-template-columns: 95px 1fr;
+    justify-items: start;
+  }
+  .admin td[data-label]::before {
+    content: attr(data-label);
+    font-weight: bold;
+  }
+
+  .admin .box:not(.directory) {
+    padding: 18px;
+  }
+}

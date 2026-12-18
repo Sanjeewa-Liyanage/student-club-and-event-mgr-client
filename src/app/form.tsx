@@ -16,11 +16,16 @@ const labels = {
   academic_year: "Academic year",
   phone_number: "Phone number",
 };
-export default function Form({ register = false, success = false }) {
-  const [busy, setBusy] = useState(false),
+export default function Form({
+  changed = false,
+  register = false,
+  success = false,
+  destination = "/dashboard",
+}) {
+  const [busy, setBusy] = useState(false),  
     [show, toggle] = useState(false),
     [error, setError] = useState(""),
-    [fields, setFields] = useState<string[]>([]);
+    [fields, setFields] = useState<Record<string, string>>({});
   const title = register ? "Create account" : "Sign in";
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -28,13 +33,13 @@ export default function Form({ register = false, success = false }) {
     const { username, password, password_confirm, email, ...profile } =
       Object.fromEntries(new FormData(e.currentTarget));
     if (register && password !== password_confirm) {
-      setFields(["password_confirm"]);
+      setFields({ password_confirm: "Passwords must match." });
       setError("Passwords must match.");
       return;
     }
     setBusy(true);
     setError("");
-    setFields([]);
+    setFields({});
     try {
       const r = await post(
         register ? "register" : "login",
@@ -52,10 +57,8 @@ export default function Form({ register = false, success = false }) {
           : { username, password },
       );
       if (r.ok)
-        return location.replace(
-          register ? "/login?registered=1" : "/dashboard",
-        );
-      setFields((await r.json()).fields || []);
+        return location.replace(register ? "/login?registered=1" : destination);
+      setFields((await r.json()).fields || {});
       setError(
         [400, 401, 409, 422].includes(r.status)
           ? register
@@ -79,6 +82,7 @@ export default function Form({ register = false, success = false }) {
     <main className={"panel " + (register ? "wide" : "")}>
       <Brand />
       <h2>{title}</h2>
+      {changed && <p role="status">Password changed. Sign in again.</p>}
       {success && <p role="status">Account created. Sign in to continue.</p>}
       <form onSubmit={submit}>
         <div className={register ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>
@@ -88,7 +92,7 @@ export default function Form({ register = false, success = false }) {
               : { username: "Email or username", password: "Password" },
           ).map(([key, label]) => {
             const secret = key.startsWith("password"),
-              bad = fields.includes(key);
+              bad = !!fields[key];
             return (
               <div key={key} className="relative">
                 <label htmlFor={key}>{label}</label>
@@ -132,11 +136,7 @@ export default function Form({ register = false, success = false }) {
                     {show ? <EyeOff /> : <Eye />}
                   </button>
                 )}
-                {bad && (
-                  <small id={key + "-error"}>
-                    Check this value. It may be invalid or already in use.
-                  </small>
-                )}
+                {bad && <small id={key + "-error"}>{fields[key]}</small>}
               </div>
             );
           })}
