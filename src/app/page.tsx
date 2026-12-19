@@ -1,7 +1,8 @@
 ﻿import Image from "next/image";
 import { Compass, Users, CalendarDays, ArrowRight } from "lucide-react";
 import { Brand } from "./brand";
-import { current, read } from "@/lib/session";
+import { authorize } from "@/lib/access";
+import { read } from "@/lib/session";
 import { SessionAction } from "./session-action";
 const steps = [
   [
@@ -21,7 +22,7 @@ const steps = [
   ],
 ] as const;
 export default async function Home() {
-  const status = (await current()).status;
+  const status = (await authorize("account")).status;
   const signed = status === 200;
   const label = "Open dashboard";
   return (
