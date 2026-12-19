@@ -6,6 +6,7 @@ export default function Filters({ query }: { query: string }) {
   const router = useRouter();
   const params = new URLSearchParams(query);
   const [search, setSearch] = useState(params.get("search") || "");
+  const filtered = !!(search || params.get("role") || params.get("is_active"));
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -58,13 +59,14 @@ export default function Filters({ query }: { query: string }) {
           value={params.get("is_active") || ""}
           onChange={(e) => update("is_active", e.target.value)}
         >
-          <option value="">All</option>
+          <option value="">All statuses</option>
           <option value="true">Active</option>
           <option value="false">Inactive</option>
         </select>
       </label>
       <button
         className="underline"
+        disabled={!filtered}
         onClick={() => {
           if (timer.current) clearTimeout(timer.current);
           setSearch("");

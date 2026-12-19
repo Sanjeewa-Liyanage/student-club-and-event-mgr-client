@@ -123,15 +123,20 @@
 }
 .admin th {
   background: #edf3ec;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+  color: #40635d;
 }
 .admin th:nth-child(2) {
   width: 26%;
 }
 .admin th:last-child {
-  width: 10%;
+  width: 86px;
 }
-.admin tr:hover {
-  background: #fff6e9;
+.admin tbody tr:hover,
+.admin tbody tr:focus-within {
+  background: #f1f7f3;
 }
 .admin .active,
 .admin .inactive {
@@ -154,7 +159,9 @@
   flex-wrap: wrap;
 }
 .admin select {
-  border: 1px solid #718a84;
+  background: white;
+  border: 1px solid #93aaa4;
+  max-width: 100%;
   border-radius: 9px;
   padding: 8px;
 }
@@ -180,9 +187,100 @@
   opacity: 0.55;
   cursor: default;
 }
+
+.admin td:last-child,
+.admin th:last-child {
+  text-align: center;
+}
+.admin td .viewUser {
+  width: 42px;
+  height: 42px;
+  color: #16574f;
+  justify-content: center;
+  border-radius: 12px;
+  background: #e5f2eb;
+  margin: 0;
+}
+.admin td .viewUser:hover,
+.admin td .viewUser:focus-visible {
+  background: #14554d;
+  color: white;
+}
+.admin td .handle {
+  display: block;
+  color: #54716b;
+  font-size: 13px;
+}
+.roleName {
+  text-transform: capitalize;
+}
+.admin .filters label,
+.admin .filters input {
+  min-width: 0;
+}
+.admin .filters input,
+.admin .filters select {
+  font-weight: 400;
+  font-size: 15px;
+}
+.admin .columns select {
+  display: block;
+  margin: 6px 0;
+  width: 100%;
+}
+.admin .columns dl {
+  padding-bottom: 18px;
+  border-bottom: 1px solid #dde5de;
+}
+.admin .roleActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 6px;
+}
+.admin .box .roleActions button.pill {
+  margin: 0;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.admin .secondary {
+  background: #e7f2ec;
+  color: #154d42;
+}
+.admin .secondary:hover {
+  background: #d4e7dc;
+}
 .admin .danger {
+  background: #fcebe5;
+  color: #9a311d;
+}
+.admin .danger:hover,
+.admin dialog .danger {
+  color: white;
   background: #a23925;
 }
+.admin .line a,
+.admin .line select {
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid #ceded5;
+  background: white;
+  border-radius: 10px;
+}
+.admin .line a:hover {
+  background: #e3f2ea;
+  text-decoration: none;
+}
+.admin .line label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.admin .directory tbody tr:last-child td {
+  border-bottom: none;
+}
+
 .admin dialog.box {
   margin: auto;
   max-width: min(92vw, 460px);
@@ -227,8 +325,43 @@
     width: 1px;
     overflow: hidden;
   }
-  .admin tr {
+  .admin .filters {
     padding: 16px;
+    gap: 10px;
+  }
+  .admin .filters label {
+    min-width: 115px;
+  }
+  .admin .filters select,
+  .admin .filters input {
+    font-size: 16px;
+  }
+  .admin .line {
+    gap: 14px;
+  }
+  .admin .line label {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .admin tr {
+    position: relative;
+    padding: 18px 14px;
+  }
+  .admin td:first-child {
+    padding-right: 56px;
+    min-height: 48px;
+    font-size: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .admin td:last-child {
+    position: absolute;
+    right: 14px;
+    top: 18px;
+    width: auto;
+  }
+  .admin tr {
     border-bottom: 1px solid #ceddd3;
   }
   .admin td {

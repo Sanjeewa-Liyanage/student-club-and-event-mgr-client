@@ -4,7 +4,7 @@ import { roles } from "@/lib/users";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import { csrf, message } from "../session-action";
-import { ArrowLeft, UserPlus } from "lucide-react";
+import { ArrowLeft, Eye, UserPlus } from "lucide-react";
 import type { User, Row } from "@/lib/users";
 import "./admin.css";
 type Props = {
@@ -33,9 +33,11 @@ function Status({ user }: { user: Row }) {
 export default function Workspace({ path, query, id, page, size }: Props) {
   const router = useRouter();
   const [result, setResult] = useState<Result>();
+  const [directoryCount, setDirectoryCount] = useState<number>();
+  const [deleted, setDeleted] = useState(false);
   const [failure, fail] = useState(0);
-  const endpoint = "/api" + list + (id ? "/" + id : query);
-  const login = "/login?next=" + encodeURIComponent(path);
+  const endpoint = "/api" + list + (id && !deleted ? "/" + id : query);
+  const login = "/login?next=" + encodeURIComponent(deleted ? list : path);
   useEffect(() => {
     const controller = new AbortController();
     fetch(endpoint, { cache: "no-store", signal: controller.signal })
@@ -52,10 +54,26 @@ export default function Workspace({ path, query, id, page, size }: Props) {
     return () => controller.abort();
   }, [endpoint, login]);
   const back = list + query;
+  async function refreshDirectory() {
+    try {
+      const response = await fetch("/api" + back, { cache: "no-store" });
+      if (response.status === 401) return location.replace(login);
+      setDirectoryCount(
+        response.ok ? (await response.json()).meta.pagination.count : undefined,
+      );
+    } catch {
+      setDirectoryCount(undefined);
+    }
+  }
+  const rows =
+    result && Array.isArray(result.data)
+      ? result.data.filter((row) => row.id !== result.viewer.id)
+      : [];
   const pagination = result?.meta?.pagination;
   const url = (n: number) => list + query.replace(/page=\d+/, "page=" + n);
   return (
     <>
+      {deleted && <p role="status">Account permanently deleted.</p>}
       {failure ? (
         <section className="tile box">
           <h1 role="alert">
@@ -75,16 +93,14 @@ export default function Workspace({ path, query, id, page, size }: Props) {
       ) : Array.isArray(result.data) && pagination ? (
         <>
           <div className="dashTitle">
-            <h1>
-              Users <small>{pagination.count}</small>
-            </h1>
+            <h1>Manage users</h1>
             <a className="pill coral" href={list + "/new" + query}>
               <UserPlus size={18} /> Create user
             </a>
           </div>
           <div className="tile box directory">
             <Filters query={query} />
-            {result.data.length ? (
+            {rows.length ? (
               <table>
                 <thead>
                   <tr>
@@ -101,11 +117,13 @@ export default function Workspace({ path, query, id, page, size }: Props) {
                   </tr>
                 </thead>
                 <tbody>
-                  {result.data.map((u) => (
+                  {rows.map((u) => (
                     <tr key={u.id}>
                       <td>
                         <strong>{display(u)}</strong>
-                        <br />@{u.username}
+                        {u.full_name?.trim() && (
+                          <span className="handle">@{u.username}</span>
+                        )}
                       </td>
                       <td data-label="Email">{u.email}</td>
                       <td data-label="Role">{u.role}</td>
@@ -115,10 +133,12 @@ export default function Workspace({ path, query, id, page, size }: Props) {
                       <td data-label="Last login">{date(u.last_login)}</td>
                       <td>
                         <a
+                          className="viewUser"
+                          title={"View " + u.username}
                           aria-label={"View " + u.username}
                           href={list + "/" + u.id + query}
                         >
-                          View →
+                          <Eye size={19} aria-hidden="true" />
                         </a>
                       </td>
                     </tr>
@@ -126,7 +146,11 @@ export default function Workspace({ path, query, id, page, size }: Props) {
                 </tbody>
               </table>
             ) : (
-              <p>No users on this page.</p>
+              <p>
+                {result.data.length
+                  ? "No other accounts on this page."
+                  : "No matching users. Try a different search or clear the filters."}
+              </p>
             )}
           </div>
           <div className="line">
@@ -164,8 +188,16 @@ export default function Workspace({ path, query, id, page, size }: Props) {
           <>
             <a href={back}>
               <ArrowLeft size={16} /> Back to users
+              {directoryCount !== undefined && " (" + directoryCount + ")"}
             </a>
             <Editor
+              refreshDirectory={refreshDirectory}
+              onDeleted={() => {
+                window.history.replaceState(null, "", back);
+                setResult(undefined);
+                setDeleted(true);
+                window.scrollTo(0, 0);
+              }}
               initial={result.data}
               self={result.viewer.id === id}
               endpoint={endpoint}
@@ -187,11 +219,15 @@ const fields = {
 const keys = Object.keys(fields) as (keyof typeof fields)[];
 function Editor({
   initial,
+  refreshDirectory,
+  onDeleted,
   self,
   endpoint,
   onFailure,
 }: {
   initial: User;
+  refreshDirectory: () => Promise<void>;
+  onDeleted: () => void;
   self: boolean;
   endpoint: string;
   onFailure: (n: number) => void;
@@ -202,67 +238,70 @@ function Editor({
   const [success, notice] = useState("");
   const [error, warn] = useState("");
   const [errors, mark] = useState<Record<string, string>>({});
-  const [action, choose] = useState(0);
+  const [action, choose] = useState<"role" | "activity" | "delete">("role");
   const [role, setRole] = useState(user.role);
-  const staff = action === 0,
-    changingRole = action === 2;
+  const deleting = action === "delete";
+  const changingRole = action === "role";
   const trigger = useRef<HTMLButtonElement | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const changed = keys.filter((k) => draft[k] !== user[k]);
   const valid =
     changed.length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email);
   const activity = user.is_active ? "Deactivate account" : "Reactivate account";
-  const staffAction = user.is_staff
-    ? "Remove Django staff access"
-    : "Grant Django staff access";
+
   async function save(access = false) {
     if (busy) return;
     setBusy(true);
     notice("");
     warn("");
     mark({});
-    const remove = access && !changingRole && !staff && user.is_active;
+    const permanent = access && deleting;
+    const remove = access && action === "activity" && user.is_active;
     const patch =
       access && changingRole
         ? { role }
         : access
-          ? staff
-            ? { is_staff: !user.is_staff }
-            : { is_active: true }
+          ? { is_active: true }
           : Object.fromEntries(changed.map((k) => [k, draft[k]]));
     try {
-      const r = await fetch(endpoint, {
-        method: remove ? "DELETE" : "PATCH",
+      const r = await fetch(permanent ? endpoint + "/delete" : endpoint, {
+        method: permanent ? "POST" : remove ? "DELETE" : "PATCH",
         headers: {
           "X-CSRF-Token": await csrf(),
           "Content-Type": "application/json",
         },
-        body: remove ? undefined : JSON.stringify(patch),
+        body: permanent || remove ? undefined : JSON.stringify(patch),
       });
-      if (r.status === 400) {
+      if (r.status === 400 || r.status === 409) {
         const problem = await r.json();
         mark(problem.fields || {});
         warn(problem.message || problem.code || "Check your account fields.");
         return;
       }
-      if (!r.ok) return onFailure(r.status);
-      const saved: User = (await r.json()).data;
+      if (!r.ok)
+        return r.status === 401
+          ? onFailure(401)
+          : warn(r.status === 404 ? "User not found" : message(r.status));
+      if (permanent && r.status === 204) return onDeleted();
+      const saved: User = { ...user, ...(await r.json()).data };
       setRole(saved.role);
       setUser(saved);
       edit(saved);
       notice(
-        access && changingRole
-          ? "Role updated."
-          : access
-            ? staff
-              ? "Django staff access updated."
-              : saved.is_active
+        permanent
+          ? "Account deactivated because linked records exist. You can reactivate it below."
+          : access && changingRole
+            ? "Role updated."
+            : access
+              ? saved.is_active
                 ? "Account reactivated."
                 : "Account deactivated."
-            : "Account fields saved.",
+              : "Account fields saved.",
       );
+      if (permanent || (access && action === "activity"))
+        await refreshDirectory();
     } catch {
-      onFailure(503);
+      warn(message(503));
     } finally {
       setBusy(false);
       if (access) requestAnimationFrame(() => trigger.current?.focus());
@@ -285,10 +324,7 @@ function Editor({
           }}
         >
           <h2>Account fields</h2>
-          <p>
-            Full name is read-only. A student profile can supply the displayed
-            name even after account names change.
-          </p>
+          <p>The student profile supplies the display name when available.</p>
           {keys.map((k) => (
             <div key={k}>
               <label htmlFor={k}>{fields[k]}</label>
@@ -321,13 +357,7 @@ function Editor({
             <dd>{date(user.date_joined)}</dd>
             <dt>Last login</dt>
             <dd>{date(user.last_login)}</dd>
-            <dt>Django staff access</dt>
-            <dd>{user.is_staff ? "Enabled" : "Disabled"}</dd>
           </dl>
-          <p>
-            Staff access allows entry to Django admin. It does not assign the
-            application ADMIN role.
-          </p>
           {self ? (
             <p>You cannot change your own access here.</p>
           ) : (
@@ -348,26 +378,40 @@ function Editor({
                 </select>
               </label>
               <p>
-                Role changes keep existing profiles. Switching to student does
-                not create a profile.
+                Changing roles keeps existing profiles. New students can create
+                a profile from their dashboard.
               </p>
-              {[staffAction, activity, "Change role"].map((label, i) => (
-                <button
-                  className={i === 1 && user.is_active ? "pill danger" : "pill"}
-                  key={i}
-                  disabled={
-                    busy || !!changed.length || (i === 2 && role === user.role)
-                  }
-                  onClick={() => {
-                    trigger.current =
-                      document.activeElement as HTMLButtonElement;
-                    choose(i);
-                    dialog.current?.showModal();
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
+              <div className="roleActions">
+                {(["role", "activity", "delete"] as const).map((kind) => (
+                  <button
+                    key={kind}
+                    className={
+                      "pill " +
+                      (kind === "delete"
+                        ? "danger"
+                        : kind === "activity"
+                          ? "secondary"
+                          : "")
+                    }
+                    disabled={
+                      busy ||
+                      !!changed.length ||
+                      (kind === "role" && role === user.role)
+                    }
+                    onClick={(e) => {
+                      trigger.current = e.currentTarget;
+                      choose(kind);
+                      dialog.current?.showModal();
+                    }}
+                  >
+                    {kind === "role"
+                      ? "Change role"
+                      : kind === "activity"
+                        ? activity
+                        : "Delete account"}
+                  </button>
+                ))}
+              </div>
             </>
           )}
         </section>
@@ -375,18 +419,18 @@ function Editor({
       {!self && (
         <dialog ref={dialog} aria-labelledby="question" className="tile box">
           <h2 id="question">
-            {changingRole
-              ? "Change role from " + user.role + " to " + role
-              : staff
-                ? staffAction
+            {deleting
+              ? "Delete account"
+              : changingRole
+                ? "Change role from " + user.role + " to " + role
                 : activity}{" "}
             for @{user.username}?
           </h2>
           <p>
-            {changingRole
-              ? "The account profile and Django staff access will stay unchanged."
-              : staff
-                ? "This affects Django admin eligibility only. The application role stays the same."
+            {deleting
+              ? "This permanently deletes the account unless linked records exist. In that case the account will be deactivated and can be reactivated."
+              : changingRole
+                ? "The existing profile will stay linked to this account."
                 : user.is_active
                   ? "Login will be blocked. The account and its records will be retained."
                   : "This account will be able to log in again."}
@@ -395,7 +439,7 @@ function Editor({
             Cancel
           </button>
           <button
-            className="pill coral"
+            className={deleting ? "pill danger" : "pill coral"}
             onClick={() => {
               dialog.current?.close();
               void save(true);

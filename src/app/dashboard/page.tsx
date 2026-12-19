@@ -1,4 +1,4 @@
-﻿import Image from "next/image";
+import Image from "next/image";
 import Link from "next/link";
 import {
   UserPlus,
@@ -12,6 +12,7 @@ import {
 import { guard } from "../guard";
 import { can, type Viewer } from "@/lib/access";
 import { profileLabels } from "@/lib/users";
+import { StudentProfile } from "../profiles";
 import Directory from "./directory";
 import DashboardShell from "./shell";
 
@@ -38,11 +39,17 @@ function Account({ user }: { user: Viewer }) {
           </div>
         ))}
       </dl>
-      <a className="security" href="/account/change-password">
-        <KeyRound size={18} />
-        Change password
-        <ArrowUpRight size={17} />
-      </a>
+      {user.has_password ? (
+        <a className="security" href="/account/change-password">
+          <KeyRound size={18} />
+          Change password
+          <ArrowUpRight size={17} />
+        </a>
+      ) : (
+        <p>
+          Signed in with Google. Manage your password in your Google Account.
+        </p>
+      )}
     </section>
   );
 }
@@ -105,8 +112,7 @@ export default async function Dashboard() {
                   Access settings
                 </h2>
                 <p>
-                  Open a user’s account to review their role, update Django
-                  staff access or deactivate sign-in.
+                  Review roles, update account details or manage sign-in access.
                 </p>
                 <Link prefetch={false} className="security" href="/admin/users">
                   Open directory <ArrowUpRight size={18} />
@@ -142,8 +148,14 @@ export default async function Dashboard() {
           </section>
           <div className="dashGrid personal">
             <div className="stack">
-              {(u.profile || u.role === "STUDENT") && (
-                <Profile profile={u.profile} />
+              {u.role === "STUDENT" ? (
+                <StudentProfile
+                  key={u.profile_id}
+                  profile={u.profile}
+                  id={u.profile_id}
+                />
+              ) : (
+                u.profile && <Profile profile={u.profile} />
               )}
               <section className="tile" id="campus">
                 <h2>

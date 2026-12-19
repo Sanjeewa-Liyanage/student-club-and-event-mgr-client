@@ -18,7 +18,7 @@ export default function DashboardShell({
   query = "?page=1&page_size=20",
 }: {
   user: Viewer;
-  active: "overview" | "users" | "create";
+  active: "overview" | "users" | "create" | "profiles";
   children: React.ReactNode;
   query?: string;
 }) {
@@ -59,6 +59,14 @@ export default function DashboardShell({
               >
                 <UserPlus />
                 Create user
+              </Link>
+              <Link
+                prefetch={false}
+                href="/admin/profiles"
+                aria-current={active === "profiles" ? "page" : undefined}
+              >
+                <GraduationCap />
+                Student profiles
               </Link>
             </>
           ) : (

@@ -132,7 +132,8 @@ body {
   background: #fffaf0;
   color: #103e3b;
   font:
-    16px/1.55 Arial,
+    16px/1.55 "Segoe UI",
+    Arial,
     sans-serif;
 }
 header {
@@ -168,7 +169,7 @@ nav {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 18px;
+  gap: 10px;
   background: #103e3b;
   color: white;
   padding: 0 24px;
@@ -241,12 +242,16 @@ h2 {
   font-size: 42px;
 }
 .steps {
-  gap: 5%;
-  align-items: flex-start;
-  margin-top: 40px;
+  align-items: stretch;
+  margin-top: 36px;
+  gap: 22px;
 }
 article {
   flex: 1;
+  padding: 30px 20px 18px;
+  border-radius: 22px;
+  border: 1px solid #163f3714;
+  background: #fffefa;
 }
 article svg {
   padding: 13px;
@@ -268,7 +273,10 @@ article p {
   max-width: 300px;
 }
 .panel {
-  margin: 5vh auto;
+  margin: clamp(18px, 6vh, 74px) auto;
+  box-shadow:
+    0 16px 60px #103e3b0e,
+    0 2px 6px #103e3b06;
   width: min(94%, 480px);
   padding: 32px;
   background: #fffefa;
@@ -292,19 +300,126 @@ input {
   display: block;
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #829994;
+  border: 1px solid #93aaa4;
   border-radius: 9px;
   background: white;
   margin-top: 5px;
 }
-#password {
+input:has(+ .eye) {
   padding-right: 48px;
 }
 .eye {
   position: absolute;
-  right: 12px;
-  top: 41px;
+  right: 3px;
+  top: 32px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: #486964;
   cursor: pointer;
+}
+
+button:enabled,
+select:enabled {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+button,
+.pill,
+input,
+select,
+.dash a {
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    color 0.16s ease;
+}
+.pill:enabled:hover,
+a.pill:hover {
+  box-shadow: 0 5px 14px #103e3b1c;
+}
+.eye:hover {
+  background: #e7f2ee;
+}
+.eye svg {
+  width: 20px;
+}
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #187366;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 5px #18736616;
+}
+[aria-invalid="true"] {
+  border-color: #ae422c;
+  background: #fff8f6;
+}
+label + input,
+select {
+  min-height: 44px;
+}
+input + small,
+.eye + small,
+select + small {
+  display: block;
+  margin-top: 5px;
+}
+.panel:has(form) form {
+  margin-top: 20px;
+}
+.panel > .brand {
+  margin-bottom: 4px;
+}
+.panel p:last-child {
+  margin-bottom: 0;
+}
+.panel [role="status"]:empty,
+.admin [role="status"]:empty {
+  display: none;
+}
+.panel [role="status"]:not(:empty),
+.admin div[role="status"]:not(:empty),
+p[role="alert"] {
+  border-radius: 12px;
+  padding: 12px 15px;
+  font-size: 15px;
+  line-height: 1.5;
+  background: #e4f3ea;
+  color: #175644;
+  margin: 16px 0;
+}
+p[role="alert"] {
+  background: #fff0e9;
+  color: #952e1d;
+}
+.underline {
+  text-underline-offset: 3px;
+}
+dialog {
+  color: inherit;
+  max-height: 90dvh;
+  overflow: auto;
+}
+@media (max-width: 600px) {
+  input,
+  select {
+    font-size: 16px;
+  }
+  .steps {
+    gap: 16px;
+  }
+  .panel h2 {
+    font-size: 32px;
+  }
+  .panel {
+    width: 92%;
+  }
 }
 small,
 [role="alert"] {
@@ -368,5 +483,29 @@ small,
   * {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+.authDivider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 22px 0;
+  font-size: 14px;
+  color: #526d68;
+}
+.authDivider::before,
+.authDivider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: #d6e2dc;
+}
+@media (max-width: 360px) {
+  .panel {
+    padding-inline: 16px;
+  }
+  .panel form .relative {
+    min-width: 0;
   }
 }

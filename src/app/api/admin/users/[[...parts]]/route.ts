@@ -1,6 +1,7 @@
-﻿import { read, django, trusted } from "@/lib/session";
+import { read, django, trusted } from "@/lib/session";
 import { protectedCall, reply, problem, invalid } from "@/lib/access";
 import {
+  pagination,
   account,
   detail,
   changes,
@@ -11,12 +12,7 @@ import {
 } from "@/lib/users";
 import { z } from "zod";
 type Context = { params: Promise<{ parts?: string[] }> };
-const pagination = z.object({
-  count: z.int().nonnegative(),
-  page: z.int().positive(),
-  page_size: z.int().positive(),
-  total_pages: z.int().nonnegative(),
-});
+
 async function handle(req: Request, ctx: Context) {
   const { parts = [] } = await ctx.params;
   const method = req.method;
@@ -29,11 +25,34 @@ async function handle(req: Request, ctx: Context) {
   )
     return reply(405);
   if (method !== "GET" && !(await trusted(req))) return reply(403);
+  if (parts.length === 2 && method === "POST" && (await req.text()))
+    return reply(400);
   const verb = method;
   return protectedCall("users", async (viewer) => {
-    if (parts.length > 1) return reply(404);
     const id = positive.safeParse(parts[0]).data;
     if (parts.length && !id) return reply(400);
+    if (parts.length > 1) {
+      if (parts.length !== 2 || parts[1] !== "delete" || !id) return reply(404);
+      if (verb !== "POST") return reply(405);
+      if (id === viewer.id) return reply(403);
+
+      const result = await django(
+        `users/${id}`,
+        undefined,
+        await read("access"),
+        "DELETE",
+      );
+      if (result.status === 204)
+        return new Response(null, {
+          status: 204,
+          headers: { "Cache-Control": "private, no-store" },
+        });
+      if (result.status !== 200) return problem(result);
+      const row = account.safeParse(result.data).data;
+      return row?.id === id && !row.is_active
+        ? reply(200, { data: row })
+        : reply(502);
+    }
     if (id ? verb === "POST" : verb === "PATCH" || verb === "DELETE")
       return reply(405);
     const filters = paging.safeParse(
@@ -59,9 +78,10 @@ async function handle(req: Request, ctx: Context) {
       return reply(403);
     const r = await django(
       id ? `users/${id}` : "users",
-      body,
+      // This UI promises reversible deactivation. Django DELETE may erase the account.
+      verb === "DELETE" ? { is_active: false } : body,
       await read("access"),
-      verb,
+      verb === "DELETE" ? "PATCH" : verb,
       !id && verb === "GET" ? queryFor(filters.data) : "",
     );
     if (verb === "POST") {

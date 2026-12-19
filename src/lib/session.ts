@@ -1,4 +1,4 @@
-﻿import "server-only";
+import "server-only";
 import { cookies } from "next/headers";
 export const origin = process.env.APP_ORIGIN || "http://localhost:3000";
 const secure =
@@ -48,6 +48,12 @@ export async function save(
 export async function django(
   path:
     | "change-password"
+    | "google"
+    | "verify-otp"
+    | "forgot-password"
+    | "reset-password"
+    | "profiles"
+    | `profiles/${number}`
     | "users"
     | `users/${number}`
     | "me"
@@ -64,7 +70,7 @@ export async function django(
       (
         process.env.DJANGO_API_BASE_URL || "http://127.0.0.1:8000/api/v1/"
       ).replace(/\/?$/, "/") +
-        "auth/" +
+        (path === "profiles" || path.startsWith("profiles/") ? "" : "auth/") +
         path +
         "/" +
         query,
@@ -80,12 +86,25 @@ export async function django(
         signal: AbortSignal.timeout(8000),
       },
     );
+    if (r.status === 204)
+      return {
+        status: method === "DELETE" && path.startsWith("users/") ? 204 : 502,
+      };
     const json = await r.json().catch(() => null);
     return {
       status:
         r.ok &&
         (!json?.success ||
-          (!json.data && !(path === "change-password" && json.data === null)))
+          (!json.data &&
+            !(
+              ((method === "DELETE" && path.startsWith("profiles/")) ||
+                [
+                  "forgot-password",
+                  "reset-password",
+                  "change-password",
+                ].includes(path)) &&
+              json.data === null
+            )))
           ? 502
           : r.status,
       data: json?.data,

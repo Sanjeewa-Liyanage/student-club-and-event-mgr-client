@@ -1,12 +1,12 @@
-﻿import "server-only";
+import "server-only";
 import { z } from "zod";
 import { current, renew, clear, django } from "./session";
 import { roles, profile, Role, profileLabels } from "./users";
-type Capability = "account" | "password" | "users" | "logout";
+type Capability = "account" | "password" | "users" | "logout" | "profiles";
 const permissions: Record<Role, readonly Capability[]> = {
-  ADMIN: ["account", "password", "logout", "users"],
+  ADMIN: ["account", "password", "logout", "users", "profiles"],
   COORDINATOR: ["account", "password", "logout"],
-  STUDENT: ["account", "password", "logout"],
+  STUDENT: ["profiles", "account", "password", "logout"],
 };
 const viewer = z.object({
   id: z.int().positive(),
@@ -14,14 +14,15 @@ const viewer = z.object({
   username: z.string(),
   email: z.string(),
   full_name: z.string().nullish(),
-  first_name: z.string().optional(),
-  last_name: z.string().optional(),
+  has_password: z.boolean().default(true),
+  profile_id: z.int().positive().nullable(),
   date_joined: z.string(),
-  profile: profile.nullish(),
+  profile: profile.nullable(),
 });
 export type Viewer = z.infer<typeof viewer>;
 export const can = (user: Viewer, cap: Capability) =>
-  permissions[user.role].includes(cap);
+  permissions[user.role].includes(cap) &&
+  (cap !== "password" || user.has_password);
 export async function authorize(cap: Capability) {
   const r = await current();
   if (r.status !== 200) return { status: r.status, retry: r.retry };
@@ -66,9 +67,11 @@ export async function protectedCall(
   return result;
 }
 export function problem(r: Awaited<ReturnType<typeof django>>) {
-  if (r.status !== 400) return reply(r.status, {}, r.retry);
+  if (r.status !== 400 && r.status !== 409)
+    return reply(r.status < 400 ? 502 : r.status, {}, r.retry);
   const fields: Record<string, string> = {};
   for (const k of [
+    "user_id",
     "username",
     "email",
     "password",
@@ -88,7 +91,7 @@ export function problem(r: Awaited<ReturnType<typeof django>>) {
     const msg = Array.isArray(value) ? value[0] : value;
     if (typeof msg === "string") fields[k] = msg;
   }
-  return reply(400, {
+  return reply(r.status, {
     fields,
     message: typeof r.error?.message === "string" ? r.error.message : undefined,
     code: typeof r.error?.code === "string" ? r.error.code : undefined,

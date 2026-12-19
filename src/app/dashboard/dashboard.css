@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: 242px minmax(0, 1fr);
   min-height: 100dvh;
-  background: #f8f8f1;
+  background: #f4f7f3;
   font-size: 15px;
   overflow-wrap: anywhere;
 }
@@ -57,6 +57,9 @@
   background: #28605a;
   color: white;
   text-decoration: none;
+}
+.dash nav a[aria-current] {
+  box-shadow: inset 3px 0 #ffab8c;
 }
 .dash nav a[aria-current] svg {
   color: #ffaf92;
@@ -129,7 +132,7 @@
   gap: 10px;
 }
 .welcome {
-  background: #fae6ca;
+  background: linear-gradient(115deg, #ffead4, #f4e8c5);
   border-radius: 22px;
   padding: 0 4%;
   overflow: hidden;
@@ -164,7 +167,10 @@
   border: 1px solid #dee5db;
   border-radius: 18px;
   padding: 25px;
-  box-shadow: 0 3px 8px #103e3b04;
+  box-shadow:
+    0 4px 14px #103e3b06,
+    0 1px 2px #103e3b05;
+  min-width: 0;
   scroll-margin-top: 20px;
 }
 .dash dl {
@@ -180,6 +186,16 @@
 .metrics a {
   color: #516964;
   font-size: 14px;
+}
+.dash .profileGrid dt {
+  font-weight: 500;
+}
+.dash .profileGrid > div {
+  border-top: 1px solid #e4ebe6;
+  padding-top: 12px;
+}
+#profile-form {
+  margin-top: 18px;
 }
 .dash dd {
   font-weight: 600;
@@ -257,7 +273,8 @@
 }
 .preview a:hover,
 .metrics a:hover {
-  background: #faf8ef;
+  background: #f0f7f2;
+  border-color: #a4c3b8;
   text-decoration: none;
 }
 @media (max-width: 1050px) {
@@ -294,6 +311,26 @@
   }
 }
 @media (max-width: 760px) {
+  .dash nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .dash nav a {
+    min-height: 44px;
+    font-size: clamp(12px, 3.6vw, 14px);
+    padding: 8px;
+  }
+  .dash nav svg {
+    flex-shrink: 0;
+  }
+  .dash aside {
+    gap: 10px;
+  }
+  .dash aside button {
+    min-height: 42px;
+    padding: 0 16px;
+  }
   .dashGrid {
     grid-template-columns: minmax(0, 1fr);
   }

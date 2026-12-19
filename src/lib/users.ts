@@ -100,3 +100,36 @@ export const profileLabels = {
   academic_year: "Academic year",
   phone_number: "Phone number",
 };
+
+export const limits = {
+  registration_number: 50,
+  full_name: 255,
+  faculty: 150,
+  degree_programme: 150,
+  phone_number: 30,
+};
+const field = (max: number) => z.string().trim().min(1).max(max);
+export const profileInput = profile
+  .extend({
+    registration_number: field(limits.registration_number),
+    full_name: field(limits.full_name),
+    faculty: field(limits.faculty),
+    degree_programme: field(limits.degree_programme),
+    phone_number: field(limits.phone_number),
+  })
+  .strict();
+export const adminProfile = profileInput.extend({
+  user_id: z.int().positive(),
+});
+export const profilePatch = profileInput
+  .partial()
+  .refine((v) => Object.keys(v).length > 0);
+export const savedProfile = adminProfile.extend({ id: z.int().positive() });
+export type Profile = z.infer<typeof profile>;
+export type SavedProfile = z.infer<typeof savedProfile>;
+export const pagination = z.object({
+  count: z.int().nonnegative(),
+  page: z.int().positive(),
+  page_size: z.int().positive(),
+  total_pages: z.int().nonnegative(),
+});
