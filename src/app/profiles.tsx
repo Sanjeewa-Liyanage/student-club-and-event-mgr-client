@@ -214,6 +214,7 @@ function Editor({
                 <label htmlFor={key}>{profileLabels[key]}</label>
                 <input
                   id={key}
+                  autoFocus={key === "full_name" && (!admin || !!id)}
                   name={key}
                   required
                   type={
@@ -271,14 +272,11 @@ function Editor({
               onClick={() => {
                 edit(true);
                 warn("");
-                requestAnimationFrame(() =>
-                  document.getElementById("full_name")?.focus(),
-                );
               }}
             >
               {id ? "Edit profile" : "Create profile"}
             </button>
-            {id && (
+            {admin && id && (
               <button
                 disabled={busy}
                 className="underline text-red-800"
@@ -288,30 +286,34 @@ function Editor({
               </button>
             )}
           </div>
-          <dialog
-            ref={dialog}
-            aria-labelledby="delete-title"
-            className="tile m-auto max-w-sm backdrop:bg-black/40"
-          >
-            <h2 id="delete-title">Delete profile for {profile?.full_name}?</h2>
-            <p>
-              This permanently removes the student profile. The login account
-              remains active.
-            </p>
-            <div className="mt-5 flex gap-4">
-              <button onClick={() => dialog.current?.close()}>Cancel</button>
-              <button
-                className="pill"
-                disabled={busy}
-                onClick={() => {
-                  dialog.current?.close();
-                  void save();
-                }}
-              >
-                Confirm deletion
-              </button>
-            </div>
-          </dialog>
+          {admin && id && (
+            <dialog
+              ref={dialog}
+              aria-labelledby="delete-title"
+              className="tile m-auto max-w-sm backdrop:bg-black/40"
+            >
+              <h2 id="delete-title">
+                Delete profile for {profile?.full_name}?
+              </h2>
+              <p>
+                This permanently removes the student profile. The login account
+                remains active.
+              </p>
+              <div className="mt-5 flex gap-4">
+                <button onClick={() => dialog.current?.close()}>Cancel</button>
+                <button
+                  className="pill"
+                  disabled={busy}
+                  onClick={() => {
+                    dialog.current?.close();
+                    void save();
+                  }}
+                >
+                  Confirm deletion
+                </button>
+              </div>
+            </dialog>
+          )}
         </>
       )}
     </>

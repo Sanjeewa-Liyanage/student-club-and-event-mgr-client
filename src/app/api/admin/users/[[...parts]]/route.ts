@@ -70,12 +70,7 @@ async function handle(req: Request, ctx: Context) {
       if (!parsed.success) return invalid(parsed.error);
       body = parsed.data;
     } else if (verb === "DELETE" && (await req.text())) return reply(400);
-    if (
-      id === viewer.id &&
-      (verb === "DELETE" ||
-        (body && ("is_staff" in body || "is_active" in body || "role" in body)))
-    )
-      return reply(403);
+    if (id === viewer.id && verb !== "GET") return reply(403);
     const r = await django(
       id ? `users/${id}` : "users",
       // This UI promises reversible deactivation. Django DELETE may erase the account.

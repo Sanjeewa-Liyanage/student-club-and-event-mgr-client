@@ -5,7 +5,7 @@ import {
   UserPlus,
   Contact,
   GraduationCap,
-  BookOpen,
+
 } from "lucide-react";
 import { can, type Viewer } from "@/lib/access";
 import { Brand } from "../brand";
@@ -18,7 +18,7 @@ export default function DashboardShell({
   query = "?page=1&page_size=20",
 }: {
   user: Viewer;
-  active: "overview" | "users" | "create" | "profiles";
+  active: "overview" | "users" | "create" | "profiles" | "account";
   children: React.ReactNode;
   query?: string;
 }) {
@@ -42,7 +42,7 @@ export default function DashboardShell({
             <LayoutDashboard />
             Overview
           </a>
-          {admin ? (
+          {admin && (
             <>
               <Link
                 prefetch={false}
@@ -69,19 +69,12 @@ export default function DashboardShell({
                 Student profiles
               </Link>
             </>
-          ) : (
-            <a href="#campus">
-              <BookOpen />
-              Campus life
-            </a>
+
           )}
-          {u.profile && (
-            <a href={home + "#profile"}>
-              <GraduationCap />
-              Student profile
-            </a>
-          )}
-          <a href={home + "#account"}>
+          <a
+            href="/account"
+            aria-current={active === "account" ? "page" : undefined}
+          >
             <Contact />
             My account
           </a>
@@ -91,7 +84,7 @@ export default function DashboardShell({
       <div className="desk">
         <header>
           <strong>{title} dashboard</strong>
-          <a href={home + "#account"} className="identity">
+          <a href="/account" aria-label="Open my account" className="identity">
             <span>{name}</span>
             <b>{name.slice(0, 1).toUpperCase()}</b>
           </a>

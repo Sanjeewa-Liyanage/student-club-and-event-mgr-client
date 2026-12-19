@@ -11,7 +11,7 @@ export default async function Login({
   const next = (await searchParams).next;
   const destination =
     typeof next === "string" &&
-    /^\/(?:account\/change-password|admin\/profiles|admin\/users(?:\/(?:new|[1-9]\d*))?(?:\?[a-zA-Z0-9%+&=_.~-]+)?)$/.test(
+    /^\/(?:account(?:\/change-password)?|admin\/profiles|admin\/users(?:\/(?:new|[1-9]\d*))?(?:\?[a-zA-Z0-9%+&=_.~-]+)?)$/.test(
       next,
     )
       ? next

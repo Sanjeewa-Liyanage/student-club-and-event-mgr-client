@@ -81,6 +81,7 @@ export function problem(r: Awaited<ReturnType<typeof django>>) {
     "role",
     "is_active",
     "is_staff",
+    "current_password",
     "old_password",
     "new_password",
     "new_password_confirm",

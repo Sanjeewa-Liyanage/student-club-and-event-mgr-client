@@ -1,4 +1,5 @@
 ﻿"use client";
+import AccountMetrics from "../dashboard/directory";
 import Filters from "./filters";
 import { roles } from "@/lib/users";
 import { useRouter } from "next/navigation";
@@ -98,7 +99,7 @@ export default function Workspace({ path, query, id, page, size }: Props) {
               <UserPlus size={18} /> Create user
             </a>
           </div>
-          <div className="tile box directory">
+          <AccountMetrics/> <div className="tile box directory">
             <Filters query={query} />
             {rows.length ? (
               <table>
@@ -316,40 +317,49 @@ function Editor({
       <div role="status">{success}</div>
       {error && <p role="alert">{error}</p>}
       <div className="columns">
-        <form
-          className="tile box"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (valid) void save();
-          }}
-        >
-          <h2>Account fields</h2>
-          <p>The student profile supplies the display name when available.</p>
-          {keys.map((k) => (
-            <div key={k}>
-              <label htmlFor={k}>{fields[k]}</label>
-              <input
-                type={k === "email" ? "email" : "text"}
-                required={k === "email"}
-                id={k}
-                value={draft[k]}
-                disabled={busy}
-                aria-invalid={!!errors[k]}
-                aria-describedby={errors[k] ? k + "Error" : undefined}
-                onChange={(e) => {
-                  edit({ ...draft, [k]: e.target.value });
-                  mark({ ...errors, [k]: "" });
-                  notice("");
-                  warn("");
-                }}
-              />
-              {errors[k] && <small id={k + "Error"}>{errors[k]}</small>}
-            </div>
-          ))}
-          <button className="pill" disabled={busy || !valid}>
-            Save changes
-          </button>
-        </form>
+        {self ? (
+          <section className="tile box">
+            <h2>My account</h2>
+            <a className="security" href="/account">
+              Edit account details
+            </a>
+          </section>
+        ) : (
+          <form
+            className="tile box"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (valid) void save();
+            }}
+          >
+            <h2>Account fields</h2>
+            <p>The student profile supplies the display name when available.</p>
+            {keys.map((k) => (
+              <div key={k}>
+                <label htmlFor={k}>{fields[k]}</label>
+                <input
+                  type={k === "email" ? "email" : "text"}
+                  required={k === "email"}
+                  id={k}
+                  value={draft[k]}
+                  disabled={busy}
+                  aria-invalid={!!errors[k]}
+                  aria-describedby={errors[k] ? k + "Error" : undefined}
+                  onChange={(e) => {
+                    edit({ ...draft, [k]: e.target.value });
+                    mark({ ...errors, [k]: "" });
+                    notice("");
+                    warn("");
+                  }}
+                />
+                {errors[k] && <small id={k + "Error"}>{errors[k]}</small>}
+              </div>
+            ))}
+            <button className="pill" disabled={busy || !valid}>
+              Save changes
+            </button>
+          </form>
+        )}
         <section className="tile box">
           <h2>Account access</h2>
           <dl>

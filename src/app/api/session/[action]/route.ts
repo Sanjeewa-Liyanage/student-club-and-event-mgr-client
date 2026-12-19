@@ -36,6 +36,34 @@ export async function GET(req: Request, ctx: Context) {
   }
   return action === "me" ? me() : reply(405);
 }
+const accountChanges = z
+  .strictObject({
+    username: z.string().trim().min(1).max(150).optional(),
+    email: z.email().max(254).optional(),
+    current_password: z.string().min(1).max(128).optional(),
+  })
+  .refine((v) => Boolean(v.email || v.username));
+
+export async function PATCH(req: Request, ctx: Context) {
+  if ((await ctx.params).action !== "me") return reply(405);
+  if (!(await trusted(req))) return reply(403);
+  if (req.headers.get("content-type")?.split(";")[0] !== "application/json")
+    return reply(415);
+  const parsed = accountChanges.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return invalid(parsed.error);
+  return protectedCall("account", async (viewer) => {
+    const result = await django(
+      "me",
+      parsed.data,
+      await read("access"),
+      "PATCH",
+    );
+    if (result.status !== 200) return problem(result);
+    return result.data?.id === viewer.id
+      ? reply(200, { success: true })
+      : reply(502);
+  });
+}
 export async function POST(req: Request, ctx: Context) {
   const { action } = await ctx.params;
   if (!(await trusted(req)))
