@@ -207,6 +207,51 @@
   margin-top: 22px;
   font-weight: bold;
 }
+.eventList {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+}
+.eventItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  border-top: 1px solid #e0e5dd;
+  padding: 20px 0;
+}
+.eventItem:last-child {
+  padding-bottom: 0;
+}
+.eventDetails {
+  min-width: 0;
+}
+.eventDetails h2 {
+  margin: 0;
+}
+.eventMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin-top: 14px;
+  color: #516964;
+  font-size: 14px;
+}
+.eventMeta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.eventMeta svg {
+  flex-shrink: 0;
+  color: #26766b;
+}
+.eventRegistration {
+  flex-shrink: 0;
+}
+.eventMessage {
+  color: #175644;
+}
 .security svg:last-child {
   margin-left: auto;
 }
@@ -358,6 +403,14 @@
   }
   .tile {
     padding: 18px;
+  }
+  .eventItem {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .eventRegistration {
+    width: 100%;
   }
   .dashTitle {
     flex-wrap: wrap;

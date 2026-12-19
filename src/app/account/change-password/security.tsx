@@ -83,8 +83,8 @@ export default function Security() {
         <button className="pill" disabled={busy}>
           {busy ? "Saving…" : "Change password"}
         </button>
-        <a className="underline" href="/dashboard">
-          Return to dashboard
+        <a className="underline" href="/account">
+          Back to my account
         </a>
       </form>
     </main>

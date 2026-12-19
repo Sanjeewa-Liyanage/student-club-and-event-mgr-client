@@ -21,6 +21,7 @@ const studentProfile = {
   phone_number: "0771234567",
 };
 let role = "STUDENT";
+let ownDetails = { username: "sam", email: "sam@example.org" };
 const fixture = {
   id: 2,
   username: "river",
@@ -241,6 +242,16 @@ const api = createServer(async (req, res) => {
         { access: token("first"), refresh: token("refresh") },
       );
     case "/auth/me/":
+      if (req.method === "PATCH") {
+        if (!req.headers.authorization?.endsWith("freshAccess"))
+          return send(401);
+        if (b.email && b.current_password !== "correct")
+          return send(400, {
+            current_password: ["Check your current password."],
+          });
+        if (b.username) ownDetails.username = b.username;
+        if (b.email) ownDetails.email = b.email;
+      }
       return send(
         req.headers.authorization?.endsWith("freshAccess") ? 200 : 401,
         {
@@ -253,8 +264,7 @@ const api = createServer(async (req, res) => {
           date_joined: fixture.date_joined,
           full_name:
             role === "STUDENT" ? (record?.full_name ?? " ") : "Sam Test",
-          username: "sam",
-          email: "sam@example.org",
+          ...ownDetails,
         },
       );
     case "/auth/token/refresh/":
@@ -394,6 +404,7 @@ for (const path of ["/login", "/register"])
       expect(success.headers()["cache-control"]).toContain("no-store");
       expect(successBody).toEqual({ success: true });
       await expect(page).toHaveURL(/dashboard$/);
+      await page.getByRole("link", { name: "My account", exact: true }).click();
       await expect(
         page.getByText(/Manage your password in your Google Account/),
       ).toBeVisible();
@@ -469,6 +480,7 @@ for (const configured of [false, true])
   );
 
 test.beforeEach(() => {
+  ownDetails = { username: "sam", email: "sam@example.org" };
   googleId = "";
   hasPassword = true;
   role = "STUDENT";
@@ -501,15 +513,38 @@ for (const width of [390, 1366])
     await expect(page.locator("form [role=alert]")).toContainText("Incorrect");
     await page.locator("#password").fill("correct");
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByText("Welcome, Sam Test")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Upcoming events" }),
+    ).toBeVisible();
     await expect(page.getByText("Student dashboard")).toBeVisible();
     await expect(page.getByText("Manage users")).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Student profile" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Register for Creative Campus Workshop" }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Register for Creative Campus Workshop" })
+      .click();
+    await expect(
+      page.getByRole("button", {
+        name: "Cancel registration for Creative Campus Workshop",
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
     expect(
       await page.evaluate(() => document.body.scrollWidth),
     ).toBeLessThanOrEqual(width);
+    await page.getByRole("link", { name: "My account", exact: true }).click();
     await expect(page.getByText("0771234567")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Student profile" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Overview" }).click();
     await page.reload();
-    await expect(page.getByText("Welcome, Sam Test")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Upcoming events" }),
+    ).toBeVisible();
     expect(count).toBe(1);
     const cookies = (await context.cookies()).filter(
       (c) => !c.name.endsWith("csrf"),
@@ -601,7 +636,9 @@ for (const denied of ["STUDENT", "COORDINATOR"])
     await signIn(page);
     await expect(page.getByText("Access denied.")).toBeVisible();
     await page.getByText("Return to dashboard").click();
-    await expect(page.getByText("Welcome, Sam Test")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Upcoming events" }),
+    ).toBeVisible();
     await expect(page.getByText("Manage users")).toHaveCount(0);
     expect((await page.request.get("/api/admin/users")).status()).toBe(403);
     await page.goto("/admin/users/new");
@@ -1023,12 +1060,15 @@ async function fillProfile(page: BrowserPage) {
     await page.locator("#" + key).fill(String(value));
 }
 for (const width of [390, 1366]) {
-  test("student profile CRUD " + width, async ({ page }) => {
+  test("student profile creation and update " + width, async ({ page }) => {
     record = null;
     await page.setViewportSize({ width, height: 850 });
     await page.goto("/login");
     await signIn(page);
-    await expect(page.getByText("Welcome, sam", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Upcoming events" }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "My account", exact: true }).click();
     await page.getByText("Create profile").click();
     await fillProfile(page);
     await page.locator("#registration_number").fill("dup");
@@ -1039,7 +1079,7 @@ for (const width of [390, 1366]) {
     );
     await page.locator("#registration_number").fill("00012");
     await page.getByText("Save profile").click();
-    await expect(page.getByText("Welcome, Sam Test")).toBeVisible();
+    await expect(page.getByText("Edit profile")).toBeVisible();
     expect(calls.at(-1)).toEqual([
       "POST",
       "/profiles/",
@@ -1048,7 +1088,7 @@ for (const width of [390, 1366]) {
     await page.getByText("Edit profile").click();
     await page.locator("#full_name").fill("Sam Silva");
     await page.getByText("Save profile").click();
-    await expect(page.getByText("Welcome, Sam Silva")).toBeVisible();
+    await expect(page.locator("#profile").getByText("Sam Silva")).toBeVisible();
     expect(calls.at(-1)).toEqual([
       "PATCH",
       "/profiles/17/",
@@ -1057,16 +1097,15 @@ for (const width of [390, 1366]) {
     expect(
       await page.evaluate(() => document.body.scrollWidth),
     ).toBeLessThanOrEqual(width);
-    await page.getByText("Delete profile", { exact: true }).click();
-    await expect(page.getByRole("dialog")).toContainText(
-      "login account remains active",
-    );
-    await page.keyboard.press("Escape");
+    await expect(page.getByText("Delete profile")).toHaveCount(0);
+    expect(
+      (
+        await page.request.delete("/api/profiles/17", {
+          headers: await sessionHeaders(page),
+        })
+      ).status(),
+    ).toBe(403);
     expect(calls).toHaveLength(3);
-    await page.getByText("Delete profile", { exact: true }).click();
-    await page.getByText("Confirm deletion").click();
-    await expect(page.getByText("Create profile")).toBeVisible();
-    expect(calls.at(-1)).toEqual(["DELETE", "/profiles/17/", null]);
     expect((await page.request.get("/api/session/me")).status()).toBe(200);
   });
   test("admin profiles " + width, async ({ page }) => {
@@ -1257,3 +1296,69 @@ for (const dependencies of [true, false])
       }
     },
   );
+
+for (const current of ["ADMIN", "STUDENT", "COORDINATOR"])
+  test("self edit without deletion " + current, async ({ page }) => {
+    role = current;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/login");
+    await signIn(page);
+    await page.waitForURL("**/dashboard");
+    await expect(page.locator("#account")).toHaveCount(0);
+    await expect(page.getByText("Edit account details")).toHaveCount(0);
+    await page.getByRole("link", { name: "My account", exact: true }).click();
+    await expect(page).toHaveURL(/\/account$/);
+    await expect(page.locator("nav [aria-current=page]")).toHaveText(
+      "My account",
+    );
+    const card = page.locator("#account");
+    await expect(card.getByText("Change password")).toBeVisible();
+    expect(
+      await page.evaluate(() => document.body.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+    await expect(page.getByRole("button", { name: /delete/i })).toHaveCount(0);
+    await card.getByText("Edit account details").click();
+    await card.getByLabel("Username").fill("discarded");
+    await card.getByText("Cancel").click();
+    await card.getByText("Edit account details").click();
+    await expect(card.getByLabel("Username")).toHaveValue("sam");
+    await card.getByLabel("Username").fill("renamed");
+    await card.getByLabel("Email").fill("new@example.org");
+    await card.getByLabel("Current password").fill("wrong");
+    await card.getByText("Save changes").click();
+    await expect(card.getByText("Check your current password.")).toBeVisible();
+    await card.locator("#own-current_password").fill("correct");
+    await card.getByText("Save changes").click();
+    await expect(card.getByText("@renamed")).toBeVisible();
+    await expect(card.getByText("new@example.org")).toBeVisible();
+    const headers = await sessionHeaders(page);
+    expect(
+      (
+        await page.request.patch("/api/session/me", {
+          data: { username: "forged" },
+        })
+      ).status(),
+    ).toBe(403);
+    expect(
+      (
+        await page.request.patch("/api/session/me", {
+          headers,
+          data: { role: "ADMIN", id: 2 },
+        })
+      ).status(),
+    ).toBe(400);
+    expect(
+      (await page.request.delete("/api/session/me", { headers })).status(),
+    ).toBe(405);
+    expect(
+      (
+        await page.request.post("/api/admin/users/1/delete", { headers })
+      ).status(),
+    ).toBe(403);
+    if (current !== "ADMIN")
+      expect(
+        (
+          await page.request.post("/api/admin/users/2/delete", { headers })
+        ).status(),
+      ).toBe(403);
+  });
